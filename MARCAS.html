@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>MARCAS - Mapa Conceptual</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+        }
+        
+        body { 
+            font-family: 'Roboto', sans-serif; 
+            background: #f5f5f5;
+            min-height: 100vh; 
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            padding: 20px;
+        }
+        
+        .header { 
+            text-align: center; 
+            padding: 20px 15px;
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 { 
+            color: #8e44ad; 
+            font-size: 28px;
+            margin-bottom: 10px; 
+            word-break: break-word;
+        }
+        
+        .header-info {
+            color: #666;
+            font-size: 14px;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        
+        /* CONTENEDOR PRINCIPAL CON FONDO GRIS */
+        .main-container {
+            flex: 1;
+            background: #f5f5f5;
+            border-radius: 10px;
+            overflow: auto;
+            position: relative;
+            min-height: 500px;
+            border: 1px solid #ddd;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        /* ÁREA DE EXPORTACIÓN (BLANCA) - TAMAÑO FIJO */
+        .export-area {
+            width: 1123px;
+            height: 794px;
+            background: rgb(243, 240, 255);
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            border-radius: 2px;
+            overflow: visible;
+            margin: 0 auto;
+        }
+        
+        /* NODOS CON POSICIONES ABSOLUTAS Y TAMAÑOS FIJOS */
+        .node { 
+            position: absolute; 
+            min-width: 100px; 
+            max-width: 150px; 
+            padding: 10px; 
+            background: white; 
+            border-radius: 8px; 
+            text-align: center; 
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2); 
+            color: #000000; 
+            font-family: 'Roboto', sans-serif;
+            border: 2px solid transparent;
+            cursor: pointer;
+            z-index: 20;
+            overflow: hidden;
+            transform-origin: center;
+            transition: all 0.2s ease;
+        }
+        
+        .node:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            z-index: 30;
+        }
+        
+        .node.with-link {
+            border-left: 4px solid #3498db;
+            cursor: pointer;
+        }
+        
+        .node.with-link:hover {
+            border-left-color: #2980b9;
+        }
+        
+        /* TAMAÑOS DE FUENTE FIJOS - NO SE ESCALAN */
+        .node-title { 
+            font-weight: 600; 
+            margin-bottom: 3px; 
+            line-height: 1.2; 
+            word-break: break-word; 
+        }
+        
+        .node-subtitle { 
+            font-weight: 500; 
+            margin-bottom: 5px; 
+            font-style: italic; 
+            line-height: 1.2; 
+            opacity: 0.7; 
+            word-break: break-word; 
+        }
+        
+        .node-image {
+            max-width: 100%;
+            max-height: 80px;
+            margin: 5px auto;
+            display: block;
+            border-radius: 4px;
+            object-fit: contain;
+        }
+        
+        /* CONEXIONES CON TAMAÑOS FIJOS */
+        .connection { 
+            position: absolute; 
+            background: #666; 
+            height: 3px; 
+            transform-origin: 0 0; 
+            pointer-events: none; 
+            z-index: 10; 
+        }
+        
+        .connection-arrow { 
+            position: absolute; 
+            width: 0; 
+            height: 0; 
+            border-left: 8px solid transparent; 
+            border-right: 8px solid transparent; 
+            border-top: 10px solid #666; 
+            transform-origin: center; 
+            pointer-events: none; 
+            z-index: 10; 
+        }
+        
+        /* Modal para información del nodo */
+        .node-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: fadeIn 0.3s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .node-modal-content {
+            background: #111;
+            border-radius: 15px;
+            padding: 25px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 2px solid #333;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        
+        .node-modal-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #222;
+            border: none;
+            color: #fff;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            z-index: 1001;
+        }
+        
+        .node-modal-close:hover {
+            background: #333;
+        }
+        
+        .node-modal-title {
+            color: #8e44ad;
+            font-size: 22px;
+            margin-bottom: 10px;
+            padding-right: 40px;
+        }
+        
+        .node-modal-subtitle {
+            color: #aaa;
+            font-style: italic;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        
+        .node-modal-description {
+            color: #ddd;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            white-space: pre-line;
+        }
+        
+        .node-modal-image {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: block;
+        }
+        
+        .node-modal-hyperlink {
+            margin: 15px 0;
+            padding: 10px;
+            background: #222;
+            border-radius: 5px;
+            border-left: 3px solid #3498db;
+        }
+        
+        .node-modal-hyperlink a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-all;
+        }
+        
+        .node-modal-hyperlink a:hover {
+            text-decoration: underline;
+        }
+        
+        /* Controles de zoom para desktop */
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .view-toggle {
+            display: flex;
+            background: #222;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+        
+        .view-btn {
+            padding: 10px 20px;
+            background: transparent;
+            border: none;
+            color: #aaa;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+            user-select: none;
+        }
+        
+        .view-btn.active {
+            background: #8e44ad;
+            color: white;
+        }
+        
+        .zoom-controls {
+            display: flex;
+            background: #222;
+            border-radius: 8px;
+            padding: 5px;
+            gap: 5px;
+            border: 1px solid #333;
+        }
+        
+        .zoom-btn {
+            width: 40px;
+            height: 40px;
+            background: #111;
+            border: none;
+            border-radius: 5px;
+            color: #ccc;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            user-select: none;
+        }
+        
+        .zoom-btn:hover {
+            background: #333;
+            color: #8e44ad;
+        }
+        
+        .zoom-display {
+            background: #111;
+            color: white;
+            padding: 0 15px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+            min-width: 70px;
+            justify-content: center;
+        }
+        
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 15px;
+            color: #666;
+            font-size: 12px;
+            border-top: 1px solid #ddd;
+            background: white;
+            margin-top: 20px;
+            border-radius: 10px;
+        }
+        
+        /* VISTA MÓVIL - LISTA DE NODOS */
+        .mobile-view {
+            display: none;
+            flex: 1;
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .mobile-nodes-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .mobile-node {
+            background: #f8f8f8;
+            border-radius: 8px;
+            padding: 15px;
+            border-left: 4px solid #8e44ad;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+        
+        .mobile-node:hover {
+            background: #f0f0f0;
+            transform: translateX(5px);
+        }
+        
+        .mobile-node.with-link {
+            border-left-color: #3498db;
+        }
+        
+        .mobile-node-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .mobile-node-subtitle {
+            font-size: 14px;
+            color: #666;
+            font-style: italic;
+            margin-bottom: 10px;
+        }
+        
+        .mobile-node-hyperlink {
+            font-size: 12px;
+            color: #3498db;
+            margin-top: 5px;
+        }
+        
+        .mobile-node-connections {
+            font-size: 12px;
+            color: #8e44ad;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .main-container {
+                display: none;
+            }
+            
+            .mobile-view {
+                display: block;
+            }
+            
+            .header {
+                padding: 15px 10px;
+                margin-bottom: 10px;
+            }
+            
+            h1 {
+                font-size: 22px;
+            }
+            
+            .footer {
+                padding: 10px;
+                margin-top: 10px;
+            }
+        }
+        
+        @media (min-width: 769px) {
+            .mobile-view {
+                display: none;
+            }
+        }
+        
+        /* Ajuste para pantallas pequeñas en desktop */
+        @media (max-width: 1200px) {
+            .main-container {
+                padding: 10px;
+            }
+            
+            .export-area {
+                transform: scale(0.9);
+            }
+        }
+        
+        @media (max-width: 992px) {
+            .export-area {
+                transform: scale(0.8);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .export-area {
+                transform: scale(0.7);
+            }
+        }
+        
+        /* Botón de ayuda */
+        .help-btn {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: #8e44ad;
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        
+        .help-btn:hover {
+            background: #9b59b6;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>MARCAS</h1>
+        <div class="header-info">
+            <span><i class="fas fa-circle"></i> 18 Nodos</span>
+            <span><i class="fas fa-link"></i> 16 Conexiones</span>
+            <span><i class="fas fa-calendar"></i> 18/12/2025</span>
+        </div>
+    </div>
+    
+    <div class="container">
+        <!-- Vista Desktop - Mapa completo -->
+        <div class="main-container" id="desktopView">
+            <div class="export-area" id="exportArea">
+                <!-- Los nodos se insertan aquí con JavaScript -->
+            </div>
+        </div>
+        
+        <!-- Vista Móvil - Lista de nodos -->
+        <div class="mobile-view" id="mobileView">
+            <div class="mobile-nodes-list" id="mobileNodesList">
+                <!-- Los nodos se generan dinámicamente -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal para información del nodo -->
+    <div class="node-modal" id="nodeModal">
+        <div class="node-modal-content">
+            <button class="node-modal-close" onclick="closeNodeModal()">&times;</button>
+            <h2 class="node-modal-title" id="nodeModalTitle"></h2>
+            <div class="node-modal-subtitle" id="nodeModalSubtitle"></div>
+            <div class="node-modal-description" id="nodeModalDescription"></div>
+            <div class="node-modal-hyperlink" id="nodeModalHyperlink"></div>
+            <img class="node-modal-image" id="nodeModalImage" src="" alt="" style="display: none;">
+            <div class="node-modal-connections" id="nodeModalConnections"></div>
+        </div>
+    </div>
+    
+    <!-- Botón de ayuda flotante -->
+    <button class="help-btn" onclick="showHelp()" title="Ayuda">
+        <i class="fas fa-question"></i>
+    </button>
+    
+    <div class="footer">
+        <p>Mapa Conceptual exportado el 18/12/2025</p>
+        <p>Haz clic en los nodos para ver más información</p>
+    </div>
+
+    <script>
+        // Datos del mapa - MANTENER POSICIONES ORIGINALES
+        const nodes = [{"id":"node-1","title":"MARCA","subtitle":"","description":"SIGNOS con CAPACIDAD DISTINTIVA\nCRITERIO ES LA NO CONFUSIÓN\nUna marca es un signo que permite identificar productos y servicios con los que fabrica o suministra una persona o empresa. Por consiguiente, contribuye a diferenciar los productos y servicios de los de la competencia.\nDuración: 10 años – UNICO DPI RENOVABLE","color":"#B4B400","textColor":"black","fontSize":24,"x":518,"y":225,"hyperlink":""},{"id":"node-4","title":"¿QUE SIGNOS SON MARCAS?","subtitle":"","description":"Logo tipos\nIsotipos\nsignos tridimensionales  (Coca cola - Toblerone)\nLos signos no visibles, como la música y los olores, también pueden constituir marcas.","color":"#D9D5B4","textColor":"black","fontSize":8,"x":507,"y":171,"hyperlink":""},{"id":"node-6","title":"TIPOS DE MARCA","subtitle":"Prod y servicios, Colectivas y de Certificación","description":"Además de las de Productos y servicios.\nMarcas COLECTIVAS: productos o servicios han sido fabricados o son suministrados por los miembros de una asociación de una organización o entidad (por ejemplo, VISA).\n\nMarcas de CERTIFICACIÓN:\nProductos y servicios que satisfacen ciertas normas y que han sido certificadas como tales.","color":"#D9D5B4","textColor":"black","fontSize":8,"x":647,"y":223,"hyperlink":""},{"id":"node-7","title":"PARA QUE SIRVEN","subtitle":"","description":"INDENTIFICAN DIFERENCIAN EL PROD O SERVICIO\nHERRAMIENTA OBJETO DE LICENCIA QUE ES ACTIVO DE LAS EMPRESAS QUE ESTIMULA LA BUSQUEDA DE CALIDAD","color":"#E5E3C4","textColor":"black","fontSize":9,"x":373,"y":293,"hyperlink":""},{"id":"node-8","title":"REGISTRO DE MARCA","subtitle":"Forma común de protección","description":"Casi todos los países del mundo tienen un Registro de marcas administrado por la correspondiente oficina de marcas.\nDebe ser distintivo.\nNo inducir al error\nno ser contario al orden publico o la moral\nNo ser idéntico o similar para no crear confusión","color":"#B4B400","textColor":"black","fontSize":12,"x":501,"y":402,"hyperlink":""},{"id":"node-9","title":"SIGNOS con CAPACIDAD DISTINTIVA","subtitle":"","description":"La marca debe ser distintiva, debe poder diferenciar los productos y servicios a los que se aplique. Los nombres meramente descriptivos del tipo de productos y servicios que se ofrecen no siempre constituyen marcas válidas.","color":"rgb(255, 0, 0)","textColor":"black","fontSize":9,"x":349,"y":231,"hyperlink":""},{"id":"node-10","title":"EVITAR LA CONFUSIÓN","subtitle":"","description":"Conceptual o ideológica (SIGNIFICADO)\nFonética o auditiva (PRONUNCIACIÓN)\nGráfica o visual (ISOLOGOTIPO)","color":"#E5E3C4","textColor":"black","fontSize":10,"x":356,"y":346,"hyperlink":""},{"id":"node-11","title":"NOTORIAMENTE CONOCIDA","subtitle":"","description":"Las marcas notoriamente conocidas son marcas que gozan de gran notoriedad en el sector pertinente del público del país en el que se solicita protección y suelen gozar de mayor protección que las marcas en general, es decir:\npueden estar protegidas aun cuando no se hayan registrado en el territorio de que se trate, y \n– pueden estar protegidas contra las marcas que sean tan similares que puedan causar confusión aunque estas últimas se utilicen en productos o servicios de otro tipo, mientras que las marcas en general están protegidas contra las marcas que sean similares hasta el punto de causar confusión sólo si estas últimas se utilizan para productos idénticos o similares.","color":"#E5E3C4","textColor":"black","fontSize":9,"x":651,"y":296,"hyperlink":""},{"id":"node-12","title":"SE PUEDE REGISTRAR","subtitle":"","description":"Pueden registrarse como marcas para distinguir productos y\nservicios: una o más palabras con o sin contenido conceptual; los dibujos; los emblemas; los monogramas; los grabados; los\nestampados; los sellos; las imágenes; las bandas; las  combinaciones de colores aplicadas en un lugar determinado de los productos o de los envases; los envoltorios; los envases; las combinaciones de letras y de números; las letras y números por su dibujo especial; las frases publicitarias; los relieves con capacidad distintiva y todo otro signo con tal capacidad.","color":"#B4B482","textColor":"black","fontSize":11,"x":508,"y":483,"hyperlink":""},{"id":"node-13","title":"DENOMINATIVAS","subtitle":"NOMBRE (LOGO)","description":"","color":"#D9D5B4","textColor":"black","fontSize":8,"x":660,"y":435,"hyperlink":""},{"id":"node-14","title":"FIGURATIVAS","subtitle":"ISO O IMAGEN","description":"","color":"#D9D5B4","textColor":"black","fontSize":8,"x":661,"y":494,"hyperlink":""},{"id":"node-15","title":"MIXTO","subtitle":"","description":"","color":"#D9D5B4","textColor":"black","fontSize":8,"x":790,"y":474,"hyperlink":""},{"id":"node-16","title":"NO TRADICIONALES","subtitle":"","description":"- Tridimensionales\n- Sonoras\n- Olfativas\n- Secuenciales\n- Gustativa\n- Táctiles\n- Posicionales\n- Colores (combinación)","color":"#D9D5B4","textColor":"black","fontSize":8,"x":649,"y":561,"hyperlink":""},{"id":"node-17","title":"PROTECCION","subtitle":"","description":"El titular de una marca goza del derecho exclusivo a:\n– utilizar la marca para identificar sus productos o servicios;\n– impedir que terceros utilicen ;\n– autorizar la utilización de la marca por terceros .","color":"#B4B482","textColor":"black","fontSize":8,"x":525,"y":296,"hyperlink":""},{"id":"node-18","title":"SIGNOS NO REGISTRABLES","subtitle":"","description":"Art 2: Nombres, palabras y signos que constituyen la designación necesaria o habitual del producto o servicio a distinguir, o que sean descriptos de su naturaleza, función, cualidades u otras características. Agua marca \"Agua\".\n\nLos nombres, palabras, signos y frases publicitarias que\nhayan pasado al uso general antes de su solicitud de registro;\n\nla forma que se dé a los productos; la forma necesaria que tienen que tener. (no se puede registrar la forma de una medialuna).\n\nART. 3\na) una marca idéntica a una registrada o solicitada con anterioridad para distinguir los mismos productos o servicios;b) las marcas similares a otras ya registradas o solicitadas para distinguir los mismos productos o servicios;c) las denominaciones de origen nacional o extranjeras.Se entiende por denominación de origen el nombre de un país de una región, de un lugar o área geográfica determinado que\nsirve para designar un producto originario de ellos y cuyas cualidades y características se deben exclusivamente al medio\ngeográfico. También se considera denominación de origen la que se refiere a un área geográfica determinada para los fines de ciertos productos. d) las marcas que sean susceptibles de inducir a error respecto de la naturaleza, propiedades, mérito, calidad, técnicas de elaboración, función, origen de precio u otras características de los productos o servicios a distinguir;e) las palabras, dibujos y demás signos contrarios a la moral y a las buenas costumbres; f) las letras, palabras, nombres, distintivos, símbolos, que usen o deban usar la Nación, las provincias, las municipalidades, las organizaciones religiosas y sanitarias;g) las letras, palabras, nombres o distintivos que usen las naciones extranjeras y los organismos internacionales reconocidos por el gobierno argentino;h) el nombre, seudónimo o retrato de una persona, sin su consentimiento o el de sus herederos hasta el cuarto grado inclusive;i) las designaciones de actividades, incluyendo nombres y razones sociales, descriptivas de una actividad, para distinguir\nproductos. Sin embargo, las siglas, palabras y demás signos, con capacidad distintiva, que formen parte de aquéllas, podrán ser registrados para distinguir productos o servicios ;j) las frases publicitarias que carezcan de originalidad.","color":"#D9D5B4","textColor":"black","fontSize":8,"x":357,"y":415,"hyperlink":""},{"id":"node-19","title":"LEY DE MARCAS","subtitle":"22.362","description":"","color":"#B4B482","textColor":"black","fontSize":8,"x":523,"y":341,"hyperlink":""},{"id":"node-21","title":"1° DE TERRITORIALIDAD","subtitle":"","description":"Tiene protección en todo el territorio nacional. Deben ser registradas por separado en cada país.","color":"#B4B482","textColor":"black","fontSize":8,"x":518,"y":561,"hyperlink":""},{"id":"node-22","title":"RENOVACIÓN","subtitle":"10 AÑOS INDEFINIDAMENTE","description":"","hyperlink":"","color":"#D9D5B4","textColor":"black","fontSize":8,"x":371,"y":549}];
+        const connections = [{"from":"node-1","to":"node-4"},{"from":"node-1","to":"node-6"},{"from":"node-6","to":"node-11"},{"from":"node-12","to":"node-13"},{"from":"node-12","to":"node-14"},{"from":"node-13","to":"node-15"},{"from":"node-14","to":"node-15"},{"from":"node-12","to":"node-16"},{"from":"node-8","to":"node-12"},{"from":"node-17","to":"node-19"},{"from":"node-19","to":"node-8"},{"from":"node-12","to":"node-21"},{"from":"node-8","to":"node-18"},{"from":"node-12","to":"node-22"},{"from":"node-10","to":"node-7"},{"from":"node-7","to":"node-9"}];
+        
+        // Variables globales
+        let currentView = 'desktop';
+        let isMobile = false;
+        
+        // Elementos DOM
+        const exportArea = document.getElementById('exportArea');
+        const mobileNodesList = document.getElementById('mobileNodesList');
+        const desktopView = document.getElementById('desktopView');
+        const mobileView = document.getElementById('mobileView');
+        const nodeModal = document.getElementById('nodeModal');
+        
+        // Detectar si es móvil
+        function detectMobile() {
+            isMobile = window.innerWidth <= 768;
+            return isMobile;
+        }
+        
+        // Inicialización
+        function init() {
+            detectMobile();
+            
+            // Renderizar vista desktop CON POSICIONES ORIGINALES
+            renderDesktopView();
+            
+            // Renderizar vista móvil
+            renderMobileView();
+            
+            // Configurar eventos
+            setupEventListeners();
+            
+            // Ajustar vista inicial según dispositivo
+            if (isMobile) {
+                switchView('mobile');
+            } else {
+                switchView('desktop');
+            }
+            
+            // Ajustar zoom inicial para que el área de exportación sea visible
+            adjustInitialZoom();
+        }
+        
+        // Renderizar vista desktop CON POSICIONES ABSOLUTAS FIJAS
+        function renderDesktopView() {
+            exportArea.innerHTML = '';
+            
+            // Crear nodos CON TAMAÑOS Y POSICIONES ORIGINALES
+            nodes.forEach(node => {
+                const nodeElement = document.createElement('div');
+                nodeElement.className = 'node';
+                if (node.hyperlink && node.hyperlink.trim() !== '') {
+                    nodeElement.className += ' with-link';
+                }
+                nodeElement.id = 'desktop-' + node.id;
+                
+                // POSICIONES ABSOLUTAS EN PÍXELES - NO CONVERTIR
+                nodeElement.style.left = node.x + 'px';
+                nodeElement.style.top = node.y + 'px';
+                
+                // PROPIEDADES ORIGINALES - NO ESCALAR
+                nodeElement.style.background = node.color || '#ffffff';
+                nodeElement.style.color = node.textColor || 'black';
+                nodeElement.style.fontSize = (node.fontSize || 14) + 'px';
+                nodeElement.style.minWidth = '100px';
+                nodeElement.style.maxWidth = '150px';
+                
+                let innerHTML = '<div class="node-title">' + escapeHTML(node.title) + '</div>';
+                if (node.subtitle) {
+                    innerHTML += '<div class="node-subtitle">' + escapeHTML(node.subtitle) + '</div>';
+                }
+                if (node.image) {
+                    innerHTML += '<img src="' + node.image + '" class="node-image" alt="' + escapeHTML(node.title) + '">';
+                }
+                
+                nodeElement.innerHTML = innerHTML;
+                
+                // Añadir evento de clic con soporte para hipervínculos
+                nodeElement.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    if (node.hyperlink && node.hyperlink.trim() !== '' && !e.ctrlKey && !e.metaKey) {
+                        // Si tiene hipervínculo y no se presiona Ctrl/Cmd, mostrar modal
+                        showNodeModal(node);
+                    } else if (node.hyperlink && node.hyperlink.trim() !== '' && (e.ctrlKey || e.metaKey)) {
+                        // Si tiene hipervínculo y se presiona Ctrl/Cmd, abrir enlace
+                        window.open(node.hyperlink, '_blank');
+                    } else {
+                        // Si no tiene hipervínculo, mostrar modal normal
+                        showNodeModal(node);
+                    }
+                });
+                
+                exportArea.appendChild(nodeElement);
+            });
+            
+            // Crear conexiones CON POSICIONES ORIGINALES
+            connections.forEach(conn => {
+                const fromNode = nodes.find(n => n.id === conn.from);
+                const toNode = nodes.find(n => n.id === conn.to);
+                
+                if (fromNode && toNode) {
+                    const fromElement = document.getElementById('desktop-' + fromNode.id);
+                    const toElement = document.getElementById('desktop-' + toNode.id);
+                    
+                    if (fromElement && toElement) {
+                        const fromRect = fromElement.getBoundingClientRect();
+                        const toRect = toElement.getBoundingClientRect();
+                        
+                        // Calcular posiciones relativas al exportArea
+                        const fromX = fromNode.x + fromElement.offsetWidth / 2;
+                        const fromY = fromNode.y + fromElement.offsetHeight / 2;
+                        const toX = toNode.x + toElement.offsetWidth / 2;
+                        const toY = toNode.y + toElement.offsetHeight / 2;
+                        
+                        const dx = toX - fromX;
+                        const dy = toY - fromY;
+                        const length = Math.sqrt(dx * dx + dy * dy);
+                        const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+                        
+                        const line = document.createElement('div');
+                        line.className = 'connection';
+                        line.style.width = length + 'px';
+                        line.style.left = fromX + 'px';
+                        line.style.top = fromY + 'px';
+                        line.style.transform = 'rotate(' + angle + 'deg)';
+                        
+                        const arrow = document.createElement('div');
+                        arrow.className = 'connection-arrow';
+                        arrow.style.left = toX + 'px';
+                        arrow.style.top = toY + 'px';
+                        arrow.style.transform = 'rotate(' + angle + 'deg)';
+                        
+                        exportArea.appendChild(line);
+                        exportArea.appendChild(arrow);
+                    }
+                }
+            });
+        }
+        
+        // Renderizar vista móvil
+        function renderMobileView() {
+            mobileNodesList.innerHTML = '';
+            
+            nodes.forEach(node => {
+                const nodeConnections = connections.filter(conn => 
+                    conn.from === node.id || conn.to === node.id
+                );
+                
+                const connectedNodes = nodeConnections.map(conn => {
+                    const otherId = conn.from === node.id ? conn.to : conn.from;
+                    const otherNode = nodes.find(n => n.id === otherId);
+                    return otherNode ? otherNode.title : '';
+                }).filter(title => title !== '');
+                
+                const nodeElement = document.createElement('div');
+                nodeElement.className = 'mobile-node';
+                if (node.hyperlink && node.hyperlink.trim() !== '') {
+                    nodeElement.className += ' with-link';
+                }
+                
+                let innerHTML = `
+                    <div class="mobile-node-title">${escapeHTML(node.title)}</div>
+                    ${node.subtitle ? '<div class="mobile-node-subtitle">' + escapeHTML(node.subtitle) + '</div>' : ''}
+                `;
+                
+                if (node.hyperlink && node.hyperlink.trim() !== '') {
+                    innerHTML += `
+                        <div class="mobile-node-hyperlink">
+                            <i class="fas fa-link"></i> 
+                            <a href="${node.hyperlink}" target="_blank">${node.hyperlink}</a>
+                        </div>
+                    `;
+                }
+                
+                if (connectedNodes.length > 0) {
+                    innerHTML += `
+                        <div class="mobile-node-connections">
+                            <i class="fas fa-link"></i>
+                            Conectado con: ${connectedNodes.join(', ')}
+                        </div>
+                    `;
+                }
+                
+                nodeElement.innerHTML = innerHTML;
+                
+                nodeElement.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    showNodeModal(node);
+                });
+                
+                mobileNodesList.appendChild(nodeElement);
+            });
+        }
+        
+        // Mostrar modal del nodo
+        function showNodeModal(node) {
+            document.getElementById('nodeModalTitle').textContent = node.title;
+            document.getElementById('nodeModalSubtitle').textContent = node.subtitle || '';
+            document.getElementById('nodeModalDescription').textContent = node.description || 'Sin descripción disponible';
+            
+            const imageElement = document.getElementById('nodeModalImage');
+            if (node.image) {
+                imageElement.src = node.image;
+                imageElement.style.display = 'block';
+                imageElement.alt = node.title;
+            } else {
+                imageElement.style.display = 'none';
+            }
+            
+            const hyperlinkElement = document.getElementById('nodeModalHyperlink');
+            if (node.hyperlink && node.hyperlink.trim() !== '') {
+                hyperlinkElement.innerHTML = `
+                    <div style="color: #3498db; font-size: 14px; margin-top: 10px;">
+                        <i class="fas fa-link"></i> 
+                        <a href="${node.hyperlink}" target="_blank" style="color: #3498db; text-decoration: none;">
+                            ${node.hyperlink}
+                        </a>
+                        <br>
+                        <small style="color: #999;">(Ctrl+Click para abrir directamente)</small>
+                    </div>
+                `;
+            } else {
+                hyperlinkElement.innerHTML = '';
+            }
+            
+            const nodeConnections = connections.filter(conn => 
+                conn.from === node.id || conn.to === node.id
+            );
+            
+            const connectionsElement = document.getElementById('nodeModalConnections');
+            if (nodeConnections.length > 0) {
+                const connectedNodes = nodeConnections.map(conn => {
+                    const otherId = conn.from === node.id ? conn.to : conn.from;
+                    const otherNode = nodes.find(n => n.id === otherId);
+                    return otherNode ? otherNode.title : '';
+                }).filter(title => title !== '');
+                
+                connectionsElement.innerHTML = `
+                    <div style="color: #8e44ad; font-size: 14px; margin-top: 10px;">
+                        <i class="fas fa-link"></i> Conectado con: ${connectedNodes.join(', ')}
+                    </div>
+                `;
+            } else {
+                connectionsElement.innerHTML = '<div style="color: #666; font-size: 14px; margin-top: 10px;">Sin conexiones</div>';
+            }
+            
+            nodeModal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+        
+        // Cerrar modal del nodo
+        function closeNodeModal() {
+            nodeModal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+        
+        // Cambiar entre vistas
+        function switchView(view) {
+            currentView = view;
+            
+            if (view === 'desktop') {
+                desktopView.style.display = 'flex';
+                mobileView.style.display = 'none';
+            } else {
+                desktopView.style.display = 'none';
+                mobileView.style.display = 'block';
+            }
+        }
+        
+        // Ajustar zoom inicial para que el área de exportación sea visible
+        function adjustInitialZoom() {
+            if (!isMobile) return;
+            
+            // En móvil, hacer zoom para que el exportArea sea visible
+            const container = document.querySelector('.main-container');
+            const exportArea = document.getElementById('exportArea');
+            
+            if (container && exportArea) {
+                const containerWidth = container.clientWidth;
+                const containerHeight = container.clientHeight;
+                const exportWidth = 1123;
+                const exportHeight = 794;
+                
+                // Calcular escala para que quepa
+                const scaleX = containerWidth / exportWidth;
+                const scaleY = containerHeight / exportHeight;
+                const scale = Math.min(scaleX, scaleY) * 0.9; // 90% para margen
+                
+                exportArea.style.transform = 'scale(' + scale + ')';
+            }
+        }
+        
+        // Configurar eventos
+        function setupEventListeners() {
+            // Cerrar modal al hacer clic fuera
+            nodeModal.addEventListener('click', function(e) {
+                if (e.target === nodeModal) {
+                    closeNodeModal();
+                }
+            });
+            
+            // Cerrar modal con Escape
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    closeNodeModal();
+                }
+            });
+            
+            // Detectar cambio de tamaño de ventana
+            window.addEventListener('resize', function() {
+                detectMobile();
+                if (isMobile && currentView === 'desktop') {
+                    switchView('mobile');
+                } else if (!isMobile && currentView === 'mobile') {
+                    switchView('desktop');
+                }
+                adjustInitialZoom();
+            });
+        }
+        
+        // Función de ayuda
+        function showHelp() {
+            alert('AYUDA:\n\n' +
+                  '📱 En móviles: Usa la vista lista de nodos\n' +
+                  '💻 En desktop: Ve el mapa completo\n' +
+                  '👆 Nodos: Haz clic para ver detalles\n' +
+                  '🔗 Nodos con enlace: Ctrl+Click para abrir directamente\n' +
+                  '📏 Área blanca: Lo que se exporta\n' +
+                  '🎨 Fondo gris: Área de trabajo');
+        }
+        
+        // Utilidad para escapar HTML
+        function escapeHTML(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Inicializar cuando el DOM esté listo
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
